@@ -168,59 +168,6 @@ to authenticated
 using (public.is_active_admin())
 with check (public.is_active_admin());
 
--- Safe public receipt verification function (checks both donations & member hadiya; never leaks PII)
-create or replace function public.verify_donation_receipt(p_receipt_no text)
-returns table (
-  receipt_no text,
-  fund text,
-  amount numeric,
-  payment_method text,
-  status text,
-  created_at timestamptz,
-  masked_donor_name text
-)
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  (
-    select
-      d.receipt_no,
-      d.fund,
-      d.amount,
-      d.payment_method,
-      d.status,
-      d.created_at,
-      case
-        when char_length(d.donor_name) <= 2 then '***'
-        else left(d.donor_name, 2) || '***'
-      end as masked_donor_name
-    from public.donations d
-    where upper(d.receipt_no) = upper(trim(p_receipt_no))
-  )
-  union all
-  (
-    select
-      mp.receipt_no,
-      mp.fund || ' (' || mp.billing_month || ')' as fund,
-      mp.amount,
-      mp.payment_method,
-      mp.status,
-      mp.paid_at as created_at,
-      case
-        when char_length(m.name) <= 2 then '***'
-        else left(m.name, 2) || '***'
-      end as masked_donor_name
-    from public.member_payments mp
-    join public.members m on m.id = mp.member_id
-    where upper(mp.receipt_no) = upper(trim(p_receipt_no))
-  )
-  limit 1;
-$$;
-
-grant execute on function public.verify_donation_receipt(text) to anon, authenticated;
-
 -- 5. Donors CRM (Strictly Private to Active Admins)
 create table if not exists public.donors (
   id uuid primary key default gen_random_uuid(),
@@ -600,6 +547,59 @@ on public.member_payments for all
 to authenticated
 using (public.is_active_admin())
 with check (public.is_active_admin());
+
+-- Safe public receipt verification function (checks both donations & member hadiya; never leaks PII)
+create or replace function public.verify_donation_receipt(p_receipt_no text)
+returns table (
+  receipt_no text,
+  fund text,
+  amount numeric,
+  payment_method text,
+  status text,
+  created_at timestamptz,
+  masked_donor_name text
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  (
+    select
+      d.receipt_no,
+      d.fund,
+      d.amount,
+      d.payment_method,
+      d.status,
+      d.created_at,
+      case
+        when char_length(d.donor_name) <= 2 then '***'
+        else left(d.donor_name, 2) || '***'
+      end as masked_donor_name
+    from public.donations d
+    where upper(d.receipt_no) = upper(trim(p_receipt_no))
+  )
+  union all
+  (
+    select
+      mp.receipt_no,
+      mp.fund || ' (' || mp.billing_month || ')' as fund,
+      mp.amount,
+      mp.payment_method,
+      mp.status,
+      mp.paid_at as created_at,
+      case
+        when char_length(m.name) <= 2 then '***'
+        else left(m.name, 2) || '***'
+      end as masked_donor_name
+    from public.member_payments mp
+    join public.members m on m.id = mp.member_id
+    where upper(mp.receipt_no) = upper(trim(p_receipt_no))
+  )
+  limit 1;
+$$;
+
+grant execute on function public.verify_donation_receipt(text) to anon, authenticated;
 
 -- Safe public lookup for a member's own monthly paid/due ledger (masks PII)
 create or replace function public.lookup_member_dues(p_identifier text)
