@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-hind), var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  --color-emerald-950: #052e16;
+  --color-emerald-900: #0b3d1e;
+  --color-emerald-800: #11552a;
+  --color-emerald-700: #15803d;
+  --color-emerald-600: #16a34a;
+  --color-emerald-500: #22c55e;
+  --color-brand-accent: #4ec424;
+  --color-gold-500: #d97706;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #f8fbf8;
+  color: #0f2417;
+  font-family: var(--font-hind), var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle Islamic geometric pattern overlay with guaranteed deep emerald backdrop */
+.islamic-pattern {
+  background-color: #052e16;
+  background-image:
+    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.09) 1px, transparent 0),
+    linear-gradient(135deg, #042713 0%, #0b4623 50%, #042713 100%);
+  background-size: 28px 28px, 100% 100%;
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
+}
