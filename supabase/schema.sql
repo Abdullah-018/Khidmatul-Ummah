@@ -150,6 +150,9 @@ create table if not exists public.donations (
   created_at timestamptz not null default now()
 );
 
+alter table public.donations add column if not exists project_id uuid references public.projects(id) on delete set null;
+alter table public.donations add column if not exists frequency text not null default 'one_time';
+
 alter table public.donations enable row level security;
 
 drop policy if exists "Public can submit pending donations" on public.donations;
@@ -733,3 +736,37 @@ end;
 $$;
 
 grant execute on function public.submit_member_hadiya(text, text, numeric, text, text, text) to anon, authenticated;
+
+-- 16. Supabase Storage RLS Policies for Public Assets & Admin Uploads
+drop policy if exists "Public read charity assets" on storage.objects;
+create policy "Public read charity assets"
+on storage.objects for select
+to anon, authenticated
+using (bucket_id in ('project-images', 'qr-codes', 'book-covers', 'shura-photos', 'financial-reports'));
+
+drop policy if exists "Admins upload charity assets" on storage.objects;
+create policy "Admins upload charity assets"
+on storage.objects for insert
+to authenticated
+with check (
+  bucket_id in ('project-images', 'qr-codes', 'book-covers', 'shura-photos', 'financial-reports')
+  and public.is_active_admin()
+);
+
+drop policy if exists "Admins update charity assets" on storage.objects;
+create policy "Admins update charity assets"
+on storage.objects for update
+to authenticated
+using (
+  bucket_id in ('project-images', 'qr-codes', 'book-covers', 'shura-photos', 'financial-reports')
+  and public.is_active_admin()
+);
+
+drop policy if exists "Admins delete charity assets" on storage.objects;
+create policy "Admins delete charity assets"
+on storage.objects for delete
+to authenticated
+using (
+  bucket_id in ('project-images', 'qr-codes', 'book-covers', 'shura-photos', 'financial-reports')
+  and public.is_active_admin()
+);
