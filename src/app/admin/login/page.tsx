@@ -6,11 +6,23 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Lock, ShieldAlert } from "lucide-react";
 import { createBrowserSupabaseClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
+const ADMIN_ID_ALIASES: Record<string, string> = {
+  "khidmatul ummah": "khidmatul-ummah@khidmatulummah.local",
+  "khidmatul-ummah": "khidmatul-ummah@khidmatulummah.local",
+  "ku-admin": "khidmatul-ummah@khidmatulummah.local",
+};
+
+function resolveLoginEmail(raw: string): string {
+  const cleaned = raw.trim().toLowerCase().replace(/\s+/g, " ");
+  if (cleaned.includes("@")) return cleaned;
+  return ADMIN_ID_ALIASES[cleaned] || `${cleaned.replace(/\s+/g, "-")}@khidmatulummah.local`;
+}
+
 export default function AdminLoginPage() {
   const router = useRouter();
   const configured = isSupabaseConfigured();
 
-  const [email, setEmail] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -26,13 +38,14 @@ export default function AdminLoginPage() {
 
     setLoading(true);
     try {
+      const loginEmail = resolveLoginEmail(identifier);
       const { error: authError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: loginEmail,
         password,
       });
 
       if (authError) {
-        setError(authError.message || "লগইন ব্যর্থ হয়েছে। সঠিক ইমেইল ও পাসওয়ার্ড দিন।");
+        setError(authError.message || "লগইন ব্যর্থ হয়েছে। সঠিক এডমিন আইডি/ইমেইল ও পাসওয়ার্ড দিন।");
         return;
       }
 
@@ -78,14 +91,14 @@ export default function AdminLoginPage() {
         <form onSubmit={handleLogin} className="space-y-4">
           <label className="block">
             <span className="mb-1.5 block text-xs font-bold text-slate-700">
-              এডমিন ইমেইল
+              এডমিন আইডি বা ইমেইল
             </span>
             <input
-              type="email"
+              type="text"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@khidmatulummah.org"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="KHIDMATUL UMMAH অথবা ইমেইল"
               className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-emerald-600"
             />
           </label>
